@@ -4,7 +4,6 @@
 #include "store/CatalogTypes.hpp"
 
 #include <cstdint>
-#include <future>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -49,7 +48,7 @@ public:
     bool setRepoEnabled(const std::string& url, bool enabled);
 
     // Remote sync + Offline cache
-    std::future<std::size_t> syncAllReposAsync(omnilib::core::ThreadPool& pool);
+    omnilib::core::TaskFuture<std::size_t> syncAllReposAsync(omnilib::core::ThreadPool& pool);
     bool syncRepo(const std::string& url);
     std::size_t loadOfflineCaches();
 
@@ -86,7 +85,7 @@ public:
     // Installed Title Update Checker (/dev_hdd0/game/*/PARAM.SFO)
     std::vector<InstalledTitleInfo> scanInstalledTitles() const;
     std::vector<AvailableUpdate> checkUpdates() const;
-    std::future<std::vector<AvailableUpdate>> checkUpdatesAsync(omnilib::core::ThreadPool& pool) const;
+    omnilib::core::TaskFuture<std::vector<AvailableUpdate>> checkUpdatesAsync(omnilib::core::ThreadPool& pool) const;
 
     static bool parseParamSfoFile(const std::string& sfoPath, InstalledTitleInfo& outInfo);
     static int compareVersions(std::string_view installedVer, std::string_view candidateVer) noexcept;
