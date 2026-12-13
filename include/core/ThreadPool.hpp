@@ -14,7 +14,6 @@
 
 #ifdef __lv2ppu__
 #include <ppu-lv2.h>
-#include <lv2/syscall.h>
 #include <sys/cond.h>
 #include <sys/mutex.h>
 #include <sys/thread.h>
