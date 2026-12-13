@@ -6,13 +6,15 @@
 #include <cctype>
 #include <cstdio>
 #include <cstring>
+#include <stdio.h>
+#include <sys/stat.h>
 
 #ifdef __lv2ppu__
+#include <lv2/sysfs.h>
 #include <sys/file.h>
 #include <sys/systime.h>
 #else
 #include <dirent.h>
-#include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <unistd.h>
 #endif
@@ -50,7 +52,7 @@ FileManager::FileManager() {
     sys_mutex_attr_t attr;
     sysMutexAttrInitialize(attr);
     attr.attr_protocol = SYS_MUTEX_PROTOCOL_FIFO;
-    attr.attr_recursive = SYS_MUTEX_ATTR_NON_RECURSIVE;
+    attr.attr_recursive = SYS_MUTEX_ATTR_NOT_RECURSIVE;
     if (sysMutexCreate(&m_mutex, &attr) == 0) {
         m_mutexCreated = true;
     }
@@ -220,7 +222,7 @@ bool FileManager::listDirectory(const std::string& dirPath,
         entry.name = ent.d_name;
         entry.full_path = joinPath(clean, entry.name);
         if (!statPath(entry.full_path, entry)) {
-            entry.is_dir = (ent.d_type & SYS_FS_DIR) != 0;
+            entry.is_dir = (ent.d_type == 1);
         }
         outEntries.push_back(std::move(entry));
     }
@@ -407,7 +409,7 @@ bool FileManager::renameEntry(const std::string& oldPath, const std::string& new
         return false;
     }
 #ifdef __lv2ppu__
-    return sysFsRename(src.c_str(), dst.c_str()) == 0;
+    return sysLv2FsRename(src.c_str(), dst.c_str()) == 0;
 #else
     return std::rename(src.c_str(), dst.c_str()) == 0;
 #endif
@@ -541,7 +543,7 @@ bool FileManager::reassembleFat32SplitFile(const std::string& firstPartPath,
     std::vector<std::string> parts;
     for (std::uint32_t idx = 0; idx < 100; ++idx) {
         char suffix[16]{};
-        std::snprintf(suffix, sizeof(suffix), ".666%02u", static_cast<unsigned int>(idx));
+        snprintf(suffix, sizeof(suffix), ".666%02u", static_cast<unsigned int>(idx));
         const std::string partPath = baseSplitPrefix + suffix;
         FileEntry st;
         if (!statPath(partPath, st) || st.is_dir) {
@@ -829,10 +831,10 @@ bool FileManager::copyRecursiveInternal(const std::string& sourcePath,
     return true;
 }
 
-std::future<bool> FileManager::copyAsync(omnilib::core::ThreadPool& pool,
-                                         const std::string& sourcePath,
-                                         const std::string& destDir,
-                                         bool reassembleFat32Splits) {
+omnilib::core::TaskFuture<bool> FileManager::copyAsync(omnilib::core::ThreadPool& pool,
+                                                       const std::string& sourcePath,
+                                                       const std::string& destDir,
+                                                       bool reassembleFat32Splits) {
     const std::string cleanSrc = normalizePath(sourcePath);
     const std::string cleanDstDir = normalizePath(destDir);
 
@@ -865,10 +867,10 @@ std::future<bool> FileManager::copyAsync(omnilib::core::ThreadPool& pool,
     });
 }
 
-std::future<bool> FileManager::moveAsync(omnilib::core::ThreadPool& pool,
-                                         const std::string& sourcePath,
-                                         const std::string& destDir,
-                                         bool reassembleFat32Splits) {
+omnilib::core::TaskFuture<bool> FileManager::moveAsync(omnilib::core::ThreadPool& pool,
+                                                       const std::string& sourcePath,
+                                                       const std::string& destDir,
+                                                       bool reassembleFat32Splits) {
     const std::string cleanSrc = normalizePath(sourcePath);
     const std::string cleanDstDir = normalizePath(destDir);
 
@@ -911,8 +913,8 @@ std::future<bool> FileManager::moveAsync(omnilib::core::ThreadPool& pool,
     });
 }
 
-std::future<bool> FileManager::deleteAsync(omnilib::core::ThreadPool& pool,
-                                           const std::string& targetPath) {
+omnilib::core::TaskFuture<bool> FileManager::deleteAsync(omnilib::core::ThreadPool& pool,
+                                                         const std::string& targetPath) {
     const std::string cleanTarget = normalizePath(targetPath);
 
     return pool.submit([this, cleanTarget]() -> bool {
