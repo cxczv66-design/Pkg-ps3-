@@ -5,7 +5,6 @@
 
 #include <atomic>
 #include <cstdint>
-#include <future>
 #include <string>
 
 #ifdef __lv2ppu__
@@ -108,7 +107,7 @@ private:
     std::atomic<bool> m_monitoring{false};
     std::atomic<bool> m_stopMonitor{false};
     std::atomic<bool> m_syscallUnsafe{false};
-    std::future<void> m_monitorFuture;
+    omnilib::core::TaskFuture<void> m_monitorFuture;
     float m_dangerTempC{kDefaultDangerTempC};
     std::uint64_t m_lastWarningEmitMs{0};
 };
