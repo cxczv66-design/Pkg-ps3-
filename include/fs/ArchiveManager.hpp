@@ -4,7 +4,6 @@
 
 #include <atomic>
 #include <cstdint>
-#include <future>
 #include <string>
 #include <vector>
 
@@ -63,19 +62,19 @@ public:
                             int compressionLevel = 6);
 
     // Asynchronous wrappers via ThreadPool + EventBus progress
-    std::future<ArchiveResult> extractZipAsync(omnilib::core::ThreadPool& pool,
-                                               const std::string& zipPath,
-                                               const std::string& destDir);
-    std::future<ArchiveResult> extractTarGzAsync(omnilib::core::ThreadPool& pool,
-                                                 const std::string& tarGzPath,
-                                                 const std::string& destDir);
-    std::future<ArchiveResult> extractAutoAsync(omnilib::core::ThreadPool& pool,
-                                                const std::string& archivePath,
-                                                const std::string& destDir);
-    std::future<ArchiveResult> createZipAsync(omnilib::core::ThreadPool& pool,
-                                              const std::string& sourcePath,
-                                              const std::string& destZipPath,
-                                              int compressionLevel = 6);
+    omnilib::core::TaskFuture<ArchiveResult> extractZipAsync(omnilib::core::ThreadPool& pool,
+                                                             const std::string& zipPath,
+                                                             const std::string& destDir);
+    omnilib::core::TaskFuture<ArchiveResult> extractTarGzAsync(omnilib::core::ThreadPool& pool,
+                                                               const std::string& tarGzPath,
+                                                               const std::string& destDir);
+    omnilib::core::TaskFuture<ArchiveResult> extractAutoAsync(omnilib::core::ThreadPool& pool,
+                                                              const std::string& archivePath,
+                                                              const std::string& destDir);
+    omnilib::core::TaskFuture<ArchiveResult> createZipAsync(omnilib::core::ThreadPool& pool,
+                                                            const std::string& sourcePath,
+                                                            const std::string& destZipPath,
+                                                            int compressionLevel = 6);
 
     void requestCancel() noexcept;
     bool isActive() const noexcept;
