@@ -5,8 +5,11 @@
 #include <cstdio>
 #include <cstring>
 #include <ctime>
+#include <stdarg.h>
+#include <stdio.h>
 
 #ifdef __lv2ppu__
+#include <lv2/sysfs.h>
 #include <sys/file.h>
 #include <sys/systime.h>
 #else
@@ -26,7 +29,7 @@ Logger::Logger() {
     sys_mutex_attr_t attr;
     sysMutexAttrInitialize(attr);
     attr.attr_protocol = SYS_MUTEX_PROTOCOL_FIFO;
-    attr.attr_recursive = SYS_MUTEX_ATTR_NON_RECURSIVE;
+    attr.attr_recursive = SYS_MUTEX_ATTR_NOT_RECURSIVE;
     if (sysMutexCreate(&m_mutex, &attr) == 0) {
         m_mutexCreated = true;
     }
@@ -170,7 +173,7 @@ void Logger::rotateIfNeededLocked() {
 
 #ifdef __lv2ppu__
     sysFsUnlink(m_backupPath.c_str());
-    sysFsRename(m_logPath.c_str(), m_backupPath.c_str());
+    sysLv2FsRename(m_logPath.c_str(), m_backupPath.c_str());
 #else
     std::remove(m_backupPath.c_str());
     std::rename(m_logPath.c_str(), m_backupPath.c_str());
@@ -233,7 +236,7 @@ void Logger::log(LogLevel level, std::string_view tag, std::string_view message)
 #else
     gmtime_r(&rawTime, &tmInfo);
 #endif
-    std::snprintf(
+    snprintf(
         timeBuf.data(),
         timeBuf.size(),
         "%04d-%02d-%02d %02d:%02d:%02d.%03u",
@@ -312,7 +315,7 @@ void Logger::logFormatted(LogLevel level, const char* tag, const char* fmt, ...)
     std::array<char, 1024> stackBuf{};
     va_list args;
     va_start(args, fmt);
-    const int needed = std::vsnprintf(stackBuf.data(), stackBuf.size(), fmt, args);
+    const int needed = vsnprintf(stackBuf.data(), stackBuf.size(), fmt, args);
     va_end(args);
 
     if (needed < 0) {
@@ -327,7 +330,7 @@ void Logger::logFormatted(LogLevel level, const char* tag, const char* fmt, ...)
     std::string dynamicBuf(static_cast<std::size_t>(needed) + 1, '\0');
     va_list args2;
     va_start(args2, fmt);
-    std::vsnprintf(dynamicBuf.data(), dynamicBuf.size(), fmt, args2);
+    vsnprintf(dynamicBuf.data(), dynamicBuf.size(), fmt, args2);
     va_end(args2);
     dynamicBuf.resize(static_cast<std::size_t>(needed));
     log(level, tag != nullptr ? tag : "Core", dynamicBuf);
