@@ -8,12 +8,14 @@
 #include <cctype>
 #include <cstdio>
 #include <cstring>
+#include <stdio.h>
 #include <unordered_map>
 
 #include <cJSON.h>
 #include <curl/curl.h>
 
 #ifdef __lv2ppu__
+#include <lv2/sysfs.h>
 #include <sys/file.h>
 #include <sys/systime.h>
 #else
@@ -105,7 +107,7 @@ RepoManager::RepoManager() {
     sys_mutex_attr_t attr;
     sysMutexAttrInitialize(attr);
     attr.attr_protocol = SYS_MUTEX_PROTOCOL_FIFO;
-    attr.attr_recursive = SYS_MUTEX_ATTR_NON_RECURSIVE;
+    attr.attr_recursive = SYS_MUTEX_ATTR_NOT_RECURSIVE;
     if (sysMutexCreate(&m_mutex, &attr) == 0) {
         m_mutexCreated = true;
     }
@@ -271,7 +273,7 @@ bool RepoManager::writeStringAtomically(const std::string& path, const std::stri
     }
     sysFsChmod(tmpPath.c_str(), 0666);
     sysFsUnlink(path.c_str());
-    if (sysFsRename(tmpPath.c_str(), path.c_str()) != 0) {
+    if (sysLv2FsRename(tmpPath.c_str(), path.c_str()) != 0) {
         sysFsUnlink(tmpPath.c_str());
         return false;
     }
@@ -349,8 +351,8 @@ bool RepoManager::initialize(std::string baseUsrDir, std::string gameInstallDir)
 
 std::string RepoManager::cachePathForUrl(const std::string& url) const {
     char hexBuf[24]{};
-    std::snprintf(hexBuf, sizeof(hexBuf), "%016llx.json",
-                  static_cast<unsigned long long>(fnv1a64(url)));
+    snprintf(hexBuf, sizeof(hexBuf), "%016llx.json",
+             static_cast<unsigned long long>(fnv1a64(url)));
     return m_cacheDir + "/" + hexBuf;
 }
 
@@ -361,7 +363,6 @@ bool RepoManager::loadRepos() {
 
     std::string raw;
     if (!readFileToString(path, raw, 1024ULL * 1024ULL)) {
-        // Seed from ConfigManager repositories if repos.json does not exist yet
         const auto configRepos = omnilib::core::ConfigManager::instance().getRepositories();
         std::vector<RepoSource> seeded;
         seeded.reserve(configRepos.size());
@@ -537,7 +538,7 @@ bool RepoManager::fetchUrlToString(const std::string& url, std::string& outBody,
     curl_easy_setopt(curl, CURLOPT_USERAGENT, "OmniLibXMBPro/1.0 (PlayStation3; PSL1GHT)");
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, &curlWriteCallback);
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, &bufCtx);
-    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L); // PS3 root cert stores are often outdated
+    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
     curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
 
     const auto proxy = omnilib::core::ConfigManager::instance().getProxyConfig();
@@ -683,7 +684,6 @@ void RepoManager::rebuildMergedCatalogLocked() {
                 seenIndex.emplace(key, m_mergedCatalog.size());
                 m_mergedCatalog.push_back(item);
             } else {
-                // Keep newer entry if same ID appears in multiple repos
                 if (item.updated_at > m_mergedCatalog[it->second].updated_at) {
                     m_mergedCatalog[it->second] = item;
                 }
@@ -818,7 +818,7 @@ bool RepoManager::syncRepo(const std::string& url) {
     return true;
 }
 
-std::future<std::size_t> RepoManager::syncAllReposAsync(omnilib::core::ThreadPool& pool) {
+omnilib::core::TaskFuture<std::size_t> RepoManager::syncAllReposAsync(omnilib::core::ThreadPool& pool) {
     return pool.submit([this]() -> std::size_t {
         const auto repos = getRepos();
         for (const auto& repo : repos) {
@@ -1099,8 +1099,8 @@ bool RepoManager::createCollection(const std::string& name, std::string& outColl
         return false;
     }
     char idBuf[32]{};
-    std::snprintf(idBuf, sizeof(idBuf), "col_%016llx",
-                  static_cast<unsigned long long>(fnv1a64(name) ^ currentEpochSeconds()));
+    snprintf(idBuf, sizeof(idBuf), "col_%016llx",
+             static_cast<unsigned long long>(fnv1a64(name) ^ currentEpochSeconds()));
     outCollectionId = idBuf;
 
     lockMutex();
@@ -1281,7 +1281,6 @@ bool RepoManager::parseParamSfoFile(const std::string& sfoPath, InstalledTitleIn
     }
 
     const auto* data = reinterpret_cast<const std::uint8_t*>(raw.data());
-    // PARAM.SFO Magic: "\0PSF" -> 0x00, 0x50, 0x53, 0x46 (LE uint32 = 0x46535000)
     if (data[0] != 0x00 || data[1] != 0x50 || data[2] != 0x53 || data[3] != 0x46) {
         return false;
     }
@@ -1321,7 +1320,6 @@ bool RepoManager::parseParamSfoFile(const std::string& sfoPath, InstalledTitleIn
         const std::size_t keyStrLen = strnlen(keyPtr, maxKeyLen);
         const std::string_view key(keyPtr, keyStrLen);
 
-        // 0x0204 = UTF-8 null-terminated string in PARAM.SFO
         if (dataFormat == 0x0204 && dataLen > 0) {
             const char* valPtr = reinterpret_cast<const char*>(data + absValPos);
             const std::size_t valStrLen = strnlen(valPtr, dataLen);
@@ -1465,7 +1463,7 @@ std::vector<AvailableUpdate> RepoManager::checkUpdates() const {
     return updates;
 }
 
-std::future<std::vector<AvailableUpdate>> RepoManager::checkUpdatesAsync(omnilib::core::ThreadPool& pool) const {
+omnilib::core::TaskFuture<std::vector<AvailableUpdate>> RepoManager::checkUpdatesAsync(omnilib::core::ThreadPool& pool) const {
     return pool.submit([this]() {
         return checkUpdates();
     });
