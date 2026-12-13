@@ -61,7 +61,7 @@ CFLAGS          := -O2 -Wall -Wextra -Wno-unused-parameter $(ARCH) \
                    -ffunction-sections -fdata-sections -pipe \
                    -D__lv2ppu__ -DOMNI_TITLE_ID=\"$(APPID)\" -DOMNI_VERSION=\"1.0.0\"
 
-CXXFLAGS        := $(CFLAGS) -std=c++17 -fno-rtti -fexceptions
+CXXFLAGS        := $(CFLAGS) -std=gnu++17 -fno-rtti -fexceptions
 
 ASFLAGS         := $(ARCH)
 LDFLAGS         := $(ARCH) -L$(PSL1GHT_PPU)/lib -L$(PORTLIBS_PPU)/lib \
