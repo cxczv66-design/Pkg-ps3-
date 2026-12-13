@@ -11,6 +11,7 @@
 #include <sys/stat.h>
 
 #ifdef __lv2ppu__
+#include <lv2/sysfs.h>
 #include <sys/file.h>
 #endif
 
@@ -73,7 +74,6 @@ std::string extractXmlTagValue(const std::string& block, const std::string& tagN
             if (gt == std::string::npos) {
                 return {};
             }
-            // Handle Atom <link href="..."/>
             if (gt > pos && block[gt - 1] == '/') {
                 const std::string attrs = block.substr(pos, gt - pos);
                 const std::size_t hrefPos = toLowerAscii(attrs).find("href=\"");
@@ -113,7 +113,7 @@ FeedManager::FeedManager() {
     sys_mutex_attr_t attr;
     sysMutexAttrInitialize(attr);
     attr.attr_protocol = SYS_MUTEX_PROTOCOL_FIFO;
-    attr.attr_recursive = SYS_MUTEX_ATTR_NON_RECURSIVE;
+    attr.attr_recursive = SYS_MUTEX_ATTR_NOT_RECURSIVE;
     if (sysMutexCreate(&m_mutex, &attr) == 0) {
         m_mutexCreated = true;
     }
@@ -208,7 +208,7 @@ bool FeedManager::writeTextFileAtomic(const std::string& path, const std::string
     }
 #ifdef __lv2ppu__
     sysFsUnlink(path.c_str());
-    return sysFsRename(tmpPath.c_str(), path.c_str()) == 0;
+    return sysLv2FsRename(tmpPath.c_str(), path.c_str()) == 0;
 #else
     return std::rename(tmpPath.c_str(), path.c_str()) == 0;
 #endif
@@ -420,7 +420,7 @@ std::size_t FeedManager::fetchAllConfiguredFeeds() {
     return total;
 }
 
-std::future<std::size_t> FeedManager::fetchAllAsync(omnilib::core::ThreadPool& pool) {
+omnilib::core::TaskFuture<std::size_t> FeedManager::fetchAllAsync(omnilib::core::ThreadPool& pool) {
     return pool.submit([this]() { return fetchAllConfiguredFeeds(); });
 }
 
