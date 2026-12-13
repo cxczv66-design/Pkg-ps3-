@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <stdio.h>
 
 namespace omnilib::core {
 
@@ -16,7 +17,7 @@ ThreadPool::ThreadPool(std::size_t workerCount,
     sys_mutex_attr_t mutexAttr;
     sysMutexAttrInitialize(mutexAttr);
     mutexAttr.attr_protocol = SYS_MUTEX_PROTOCOL_FIFO;
-    mutexAttr.attr_recursive = SYS_MUTEX_ATTR_NON_RECURSIVE;
+    mutexAttr.attr_recursive = SYS_MUTEX_ATTR_NOT_RECURSIVE;
 
     if (sysMutexCreate(&m_mutex, &mutexAttr) == 0) {
         sys_cond_attr_t condAttr;
@@ -74,7 +75,7 @@ bool ThreadPool::start() {
         arg->index = i;
 
         char threadName[28]{};
-        std::snprintf(threadName, sizeof(threadName), "omni_worker_%u", static_cast<unsigned int>(i));
+        snprintf(threadName, sizeof(threadName), "omni_worker_%u", static_cast<unsigned int>(i));
 
         sys_ppu_thread_t tid = 0;
         const s32 ret = sysThreadCreate(
