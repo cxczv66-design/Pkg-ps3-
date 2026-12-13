@@ -323,7 +323,10 @@ int main(int argc, char* argv[]) {
     auto downloadDoneSub = eventBus.subscribeScoped(
         omnilib::core::EventType::DownloadCompleted,
         [&ctx](const omnilib::core::EventMessage& msg) {
-            const auto payload = std::dynamic_pointer_cast<const omnilib::core::ProgressEventPayload>(msg.payload);
+            if (msg.type != omnilib::core::EventType::DownloadCompleted || !msg.payload) {
+                return;
+            }
+            const auto payload = std::static_pointer_cast<const omnilib::core::ProgressEventPayload>(msg.payload);
             if (!payload || !ctx.repoManager || !ctx.downloadManager) {
                 return;
             }
