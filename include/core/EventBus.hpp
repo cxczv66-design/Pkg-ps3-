@@ -268,7 +268,7 @@ private:
         sys_mutex_attr_t attr;
         sysMutexAttrInitialize(attr);
         attr.attr_protocol = SYS_MUTEX_PROTOCOL_FIFO;
-        attr.attr_recursive = SYS_MUTEX_ATTR_NON_RECURSIVE;
+        attr.attr_recursive = SYS_MUTEX_ATTR_NOT_RECURSIVE;
         if (sysMutexCreate(&m_mutex, &attr) == 0) {
             m_mutexCreated = true;
         }
