@@ -12,11 +12,13 @@
 #include <cstring>
 #include <ctime>
 #include <fcntl.h>
+#include <stdio.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
 #ifdef __lv2ppu__
 #include <arpa/inet.h>
+#include <lv2/sysfs.h>
 #include <net/net.h>
 #include <net/netctl.h>
 #include <net/select.h>
@@ -108,7 +110,7 @@ FtpServer::FtpServer() {
     sys_mutex_attr_t attr;
     sysMutexAttrInitialize(attr);
     attr.attr_protocol = SYS_MUTEX_PROTOCOL_FIFO;
-    attr.attr_recursive = SYS_MUTEX_ATTR_NON_RECURSIVE;
+    attr.attr_recursive = SYS_MUTEX_ATTR_NOT_RECURSIVE;
     if (sysMutexCreate(&m_mutex, &attr) == 0) {
         m_mutexCreated = true;
     }
@@ -222,14 +224,14 @@ std::string FtpServer::resolveFtpPath(const std::string& cwd, const std::string&
 
 bool FtpServer::formatPasvResponse(const std::string& ip, std::uint16_t dataPort, std::string& outReply) {
     unsigned int a = 127, b = 0, c = 0, d = 1;
-    if (std::sscanf(ip.c_str(), "%u.%u.%u.%u", &a, &b, &c, &d) != 4 ||
+    if (sscanf(ip.c_str(), "%u.%u.%u.%u", &a, &b, &c, &d) != 4 ||
         a > 255 || b > 255 || c > 255 || d > 255) {
         return false;
     }
     const unsigned int p1 = (dataPort >> 8U) & 0xFFU;
     const unsigned int p2 = dataPort & 0xFFU;
     char buf[128];
-    std::snprintf(buf, sizeof(buf), "Entering Passive Mode (%u,%u,%u,%u,%u,%u)", a, b, c, d, p1, p2);
+    snprintf(buf, sizeof(buf), "Entering Passive Mode (%u,%u,%u,%u,%u,%u)", a, b, c, d, p1, p2);
     outReply = buf;
     return true;
 }
@@ -237,14 +239,21 @@ bool FtpServer::formatPasvResponse(const std::string& ip, std::uint16_t dataPort
 std::string FtpServer::formatLsLine(const std::string& name, bool isDir, std::uint64_t sizeBytes, std::uint64_t mtime) {
     const std::time_t t = static_cast<std::time_t>(mtime);
     std::tm tmVal{};
+#ifdef __lv2ppu__
+    std::tm* tmp = std::gmtime(&t);
+    if (tmp != nullptr) {
+        tmVal = *tmp;
+    }
+#else
     gmtime_r(&t, &tmVal);
+#endif
     static const char* kMonths[12] = {
         "Jan", "Feb", "Mar", "Apr", "May", "Jun",
         "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
     };
     const int monthIdx = std::clamp(tmVal.tm_mon, 0, 11);
     char line[512];
-    std::snprintf(
+    snprintf(
         line, sizeof(line),
         "%crwxr-xr-x 1 ps3 ps3 %12llu %s %2d %02d:%02d %s\r\n",
         isDir ? 'd' : '-',
@@ -596,7 +605,7 @@ void FtpServer::handleCommandLine(ClientSession& session, const std::string& raw
             return;
         }
 #ifdef __lv2ppu__
-        const bool ok = (sysFsRename(session.renameFromPath.c_str(), dst.c_str()) == 0);
+        const bool ok = (sysLv2FsRename(session.renameFromPath.c_str(), dst.c_str()) == 0);
 #else
         const bool ok = (std::rename(session.renameFromPath.c_str(), dst.c_str()) == 0);
 #endif
