@@ -54,6 +54,17 @@ std::string trimSpaces(const std::string& s) {
     return s.substr(start, end - start);
 }
 
+std::uint64_t parseUint64(const std::string& s) noexcept {
+    std::uint64_t val = 0;
+    for (unsigned char c : s) {
+        if (c < '0' || c > '9') {
+            break;
+        }
+        val = val * 10ULL + static_cast<std::uint64_t>(c - '0');
+    }
+    return val;
+}
+
 std::string jsonEscape(const std::string& input) {
     std::string out;
     out.reserve(input.size() + 8);
@@ -437,7 +448,7 @@ bool HttpServer::handlePkgUpload(int clientFd,
     const std::string contentLengthStr = findHeaderValue(headerBlock, "Content-Length");
     const std::uint64_t contentLength = contentLengthStr.empty()
         ? 0ULL
-        : static_cast<std::uint64_t>(std::strtoull(contentLengthStr.c_str(), nullptr, 10));
+        : parseUint64(contentLengthStr);
 
     const std::string contentType = findHeaderValue(headerBlock, "Content-Type");
     const std::string boundary = extractMultipartBoundary(contentType);
