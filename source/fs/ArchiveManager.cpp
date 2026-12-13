@@ -1294,34 +1294,34 @@ ArchiveResult ArchiveManager::createZip(const std::string& sourcePath,
     return result;
 }
 
-std::future<ArchiveResult> ArchiveManager::extractZipAsync(omnilib::core::ThreadPool& pool,
-                                                           const std::string& zipPath,
-                                                           const std::string& destDir) {
+omnilib::core::TaskFuture<ArchiveResult> ArchiveManager::extractZipAsync(omnilib::core::ThreadPool& pool,
+                                                                         const std::string& zipPath,
+                                                                         const std::string& destDir) {
     return pool.submit([this, zipPath, destDir]() {
         return extractZip(zipPath, destDir);
     });
 }
 
-std::future<ArchiveResult> ArchiveManager::extractTarGzAsync(omnilib::core::ThreadPool& pool,
-                                                             const std::string& tarGzPath,
-                                                             const std::string& destDir) {
+omnilib::core::TaskFuture<ArchiveResult> ArchiveManager::extractTarGzAsync(omnilib::core::ThreadPool& pool,
+                                                                           const std::string& tarGzPath,
+                                                                           const std::string& destDir) {
     return pool.submit([this, tarGzPath, destDir]() {
         return extractTarGz(tarGzPath, destDir);
     });
 }
 
-std::future<ArchiveResult> ArchiveManager::extractAutoAsync(omnilib::core::ThreadPool& pool,
-                                                            const std::string& archivePath,
-                                                            const std::string& destDir) {
+omnilib::core::TaskFuture<ArchiveResult> ArchiveManager::extractAutoAsync(omnilib::core::ThreadPool& pool,
+                                                                          const std::string& archivePath,
+                                                                          const std::string& destDir) {
     return pool.submit([this, archivePath, destDir]() {
         return extractAuto(archivePath, destDir);
     });
 }
 
-std::future<ArchiveResult> ArchiveManager::createZipAsync(omnilib::core::ThreadPool& pool,
-                                                          const std::string& sourcePath,
-                                                          const std::string& destZipPath,
-                                                          int compressionLevel) {
+omnilib::core::TaskFuture<ArchiveResult> ArchiveManager::createZipAsync(omnilib::core::ThreadPool& pool,
+                                                                        const std::string& sourcePath,
+                                                                        const std::string& destZipPath,
+                                                                        int compressionLevel) {
     return pool.submit([this, sourcePath, destZipPath, compressionLevel]() {
         return createZip(sourcePath, destZipPath, compressionLevel);
     });
