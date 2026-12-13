@@ -3,7 +3,6 @@
 #include "core/ThreadPool.hpp"
 
 #include <cstdint>
-#include <future>
 #include <string>
 #include <vector>
 
@@ -48,7 +47,7 @@ public:
 
     std::size_t fetchFeed(const std::string& url);
     std::size_t fetchAllConfiguredFeeds();
-    std::future<std::size_t> fetchAllAsync(omnilib::core::ThreadPool& pool);
+    omnilib::core::TaskFuture<std::size_t> fetchAllAsync(omnilib::core::ThreadPool& pool);
 
     std::vector<FeedArticle> getArticles() const;
     bool loadCachedFeeds();
