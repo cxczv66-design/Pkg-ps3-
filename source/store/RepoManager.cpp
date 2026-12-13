@@ -1398,7 +1398,7 @@ std::vector<InstalledTitleInfo> RepoManager::scanInstalledTitles() const {
         if (entry.d_name[0] == '.') {
             continue;
         }
-        if ((entry.d_type & SYS_FS_DIR) == 0) {
+        if (entry.d_type != 1) { // 1 = directory in LV2 sysFSDirent
             continue;
         }
         const std::string titleDir = baseDir + "/" + entry.d_name;
