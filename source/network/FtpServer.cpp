@@ -179,11 +179,7 @@ int FtpServer::setNonBlocking(int fd) noexcept {
 
 void FtpServer::closeSocketFd(int& fd) noexcept {
     if (fd >= 0) {
-#ifdef __lv2ppu__
-        closesocket(fd);
-#else
         ::close(fd);
-#endif
         fd = -1;
     }
 }
