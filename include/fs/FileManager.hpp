@@ -5,7 +5,6 @@
 #include <atomic>
 #include <cstdint>
 #include <functional>
-#include <future>
 #include <memory>
 #include <string>
 #include <vector>
@@ -92,18 +91,18 @@ public:
     bool deleteEntryRecursive(const std::string& path);
 
     // Background recursive copy / move / delete via ThreadPool with EventBus progress & cancellation
-    std::future<bool> copyAsync(omnilib::core::ThreadPool& pool,
-                                const std::string& sourcePath,
-                                const std::string& destDir,
-                                bool reassembleFat32Splits = true);
+    omnilib::core::TaskFuture<bool> copyAsync(omnilib::core::ThreadPool& pool,
+                                              const std::string& sourcePath,
+                                              const std::string& destDir,
+                                              bool reassembleFat32Splits = true);
 
-    std::future<bool> moveAsync(omnilib::core::ThreadPool& pool,
-                                const std::string& sourcePath,
-                                const std::string& destDir,
-                                bool reassembleFat32Splits = true);
+    omnilib::core::TaskFuture<bool> moveAsync(omnilib::core::ThreadPool& pool,
+                                              const std::string& sourcePath,
+                                              const std::string& destDir,
+                                              bool reassembleFat32Splits = true);
 
-    std::future<bool> deleteAsync(omnilib::core::ThreadPool& pool,
-                                  const std::string& targetPath);
+    omnilib::core::TaskFuture<bool> deleteAsync(omnilib::core::ThreadPool& pool,
+                                                const std::string& targetPath);
 
     void requestCancelActiveOperation();
     bool isOperationActive() const;
