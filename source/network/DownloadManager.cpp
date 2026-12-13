@@ -9,11 +9,13 @@
 #include <cctype>
 #include <cstdio>
 #include <cstring>
+#include <stdio.h>
 
 #include <curl/curl.h>
 #include <mbedtls/sha256.h>
 
 #ifdef __lv2ppu__
+#include <lv2/sysfs.h>
 #include <sys/file.h>
 #include <sys/systime.h>
 #include <unistd.h>
@@ -252,7 +254,7 @@ DownloadManager::DownloadManager(omnilib::core::ThreadPool& threadPool)
     sys_mutex_attr_t attr;
     sysMutexAttrInitialize(attr);
     attr.attr_protocol = SYS_MUTEX_PROTOCOL_FIFO;
-    attr.attr_recursive = SYS_MUTEX_ATTR_NON_RECURSIVE;
+    attr.attr_recursive = SYS_MUTEX_ATTR_NOT_RECURSIVE;
     if (sysMutexCreate(&m_mutex, &attr) == 0) {
         m_mutexCreated = true;
     }
@@ -377,7 +379,7 @@ bool DownloadManager::getFileSize(const std::string& filePath, std::uint64_t& ou
 bool DownloadManager::renameFileAtomic(const std::string& fromPath, const std::string& toPath) {
     removeFileIfExists(toPath);
 #ifdef __lv2ppu__
-    return sysFsRename(fromPath.c_str(), toPath.c_str()) == 0;
+    return sysLv2FsRename(fromPath.c_str(), toPath.c_str()) == 0;
 #else
     return std::rename(fromPath.c_str(), toPath.c_str()) == 0;
 #endif
@@ -535,7 +537,7 @@ std::string DownloadManager::enqueue(const DownloadRequest& request) {
     }
 
     char idBuf[32]{};
-    std::snprintf(idBuf, sizeof(idBuf), "dl_%06llu", static_cast<unsigned long long>(m_nextTaskSeq++));
+    snprintf(idBuf, sizeof(idBuf), "dl_%06llu", static_cast<unsigned long long>(m_nextTaskSeq++));
 
     DownloadTask& task = entry.task;
     task.task_id            = idBuf;
@@ -1197,7 +1199,7 @@ bool DownloadManager::splitFileForFat32(DownloadTask& workingCopy,
         }
 
         char suffix[16]{};
-        std::snprintf(suffix, sizeof(suffix), ".666%02u", static_cast<unsigned int>(partIndex));
+        snprintf(suffix, sizeof(suffix), ".666%02u", static_cast<unsigned int>(partIndex));
         const std::string partPath = workingCopy.destination_path + suffix;
 
         FileSink partSink;
