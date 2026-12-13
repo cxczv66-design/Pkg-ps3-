@@ -1,27 +1,82 @@
 #pragma once
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
 #include <functional>
-#include <future>
 #include <memory>
 #include <string>
 #include <type_traits>
+#include <unistd.h>
 #include <utility>
 #include <vector>
 
 #ifdef __lv2ppu__
+#include <ppu-lv2.h>
+#include <lv2/syscall.h>
 #include <sys/cond.h>
 #include <sys/mutex.h>
 #include <sys/thread.h>
 #else
+#include <chrono>
 #include <condition_variable>
 #include <mutex>
 #include <thread>
 #endif
 
 namespace omnilib::core {
+
+template <typename T>
+struct TaskSharedState {
+    std::atomic<bool> ready{false};
+    T value{};
+};
+
+template <>
+struct TaskSharedState<void> {
+    std::atomic<bool> ready{false};
+};
+
+template <typename T>
+class TaskFuture {
+public:
+    TaskFuture() = default;
+    explicit TaskFuture(std::shared_ptr<TaskSharedState<T>> state)
+        : m_state(std::move(state)) {}
+
+    bool valid() const noexcept {
+        return static_cast<bool>(m_state);
+    }
+
+    bool isReady() const noexcept {
+        return m_state && m_state->ready.load(std::memory_order_acquire);
+    }
+
+    void wait() const {
+        if (!m_state) {
+            return;
+        }
+        while (!m_state->ready.load(std::memory_order_acquire)) {
+#ifdef __lv2ppu__
+            sysThreadYield();
+            usleep(1000);
+#else
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+#endif
+        }
+    }
+
+    T get() {
+        wait();
+        if constexpr (!std::is_void_v<T>) {
+            return std::move(m_state->value);
+        }
+    }
+
+private:
+    std::shared_ptr<TaskSharedState<T>> m_state;
+};
 
 class ThreadPool final {
 public:
@@ -46,19 +101,22 @@ public:
 
     template <typename Fn, typename... Args>
     auto submit(Fn&& fn, Args&&... args)
-        -> std::future<std::invoke_result_t<Fn, Args...>> {
+        -> TaskFuture<std::invoke_result_t<Fn, Args...>> {
         using ReturnType = std::invoke_result_t<Fn, Args...>;
 
-        auto packaged = std::make_shared<std::packaged_task<ReturnType()>>(
-            std::bind(std::forward<Fn>(fn), std::forward<Args>(args)...)
-        );
-        std::future<ReturnType> result = packaged->get_future();
+        auto state = std::make_shared<TaskSharedState<ReturnType>>();
+        auto bound = std::bind(std::forward<Fn>(fn), std::forward<Args>(args)...);
 
-        enqueueTask([packaged]() {
-            (*packaged)();
+        enqueueTask([state, bound = std::move(bound)]() mutable {
+            if constexpr (std::is_void_v<ReturnType>) {
+                bound();
+            } else {
+                state->value = bound();
+            }
+            state->ready.store(true, std::memory_order_release);
         });
 
-        return result;
+        return TaskFuture<ReturnType>(state);
     }
 
     bool enqueueDetached(std::function<void()> task);
