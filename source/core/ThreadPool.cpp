@@ -92,7 +92,7 @@ bool ThreadPool::start() {
             OMNI_LOG_ERROR("ThreadPool", "sysThreadCreate failed for worker %u (err=0x%08X)",
                            static_cast<unsigned int>(i), static_cast<unsigned int>(ret));
             m_stopping = true;
-            sysCondSignalAll(m_cond);
+            sysCondBroadcast(m_cond);
             sysMutexUnlock(m_mutex);
             shutdown();
             return false;
@@ -136,7 +136,7 @@ void ThreadPool::shutdown() {
         return;
     }
     m_stopping = true;
-    sysCondSignalAll(m_cond);
+    sysCondBroadcast(m_cond);
     std::vector<sys_ppu_thread_t> threadsToJoin;
     threadsToJoin.swap(m_threads);
     sysMutexUnlock(m_mutex);
