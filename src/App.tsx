@@ -22,7 +22,7 @@ export default function App() {
   };
 
   const handleCopyBuildCommand = async () => {
-    const cmd = 'docker run --rm -v "$PWD:/src" -w /src ps3dev/psl1ght make -j$(nproc) pkg';
+    const cmd = 'docker run --rm -v "$PWD:/build" -w /build hldtux/ps3dev make -j$(nproc) pkg';
     try {
       await navigator.clipboard.writeText(cmd);
       setCopiedBuildCmd(true);
@@ -116,8 +116,8 @@ export default function App() {
       {/* Quiet Footer */}
       <footer className="border-t border-slate-800/80 py-5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-          <span>OmniLib XMB Pro · Title ID OMNI00001 · Phase 1 Core Architecture</span>
-          <span className="font-mono" dir="ltr">ppu-g++ -std=c++17 · ps3dev/psl1ght</span>
+          <span>OmniLib XMB Pro · Title ID OMNI00001 · 54 Features Ready</span>
+          <span className="font-mono" dir="ltr">ppu-g++ -std=c++17 · ps3dev/ps3dev + PSL1GHT</span>
         </div>
       </footer>
     </div>

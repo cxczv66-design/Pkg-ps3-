@@ -23,7 +23,7 @@
 OmniLibXMBPro/
 ├── .github/
 │   └── workflows/
-│       └── build.yml               # بناء تلقائي داخل Docker ps3dev/psl1ght وإصدار .pkg
+│       └── build.yml               # بناء تلقائي عبر حزمة ps3dev/ps3dev الرسمية وإصدار .pkg
 ├── data/                           # الأصول الثابتة (الخطوط العربية، أيقونات ICON0.PNG / PIC1.PNG)
 ├── include/
 │   ├── core/                       # نواة النظام: الإعدادات، الخيوط، السجل، ناقل الأحداث
@@ -130,7 +130,7 @@ OmniLibXMBPro/
 ## البناء المحلي و CI
 
 ```bash
-# البناء داخل بيئة ps3dev/psl1ght
+# البناء داخل بيئة ps3dev/ps3dev (PSL1GHT)
 make -j$(nproc) pkg
 ```
 

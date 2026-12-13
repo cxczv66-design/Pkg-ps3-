@@ -20,21 +20,54 @@ jobs:
   build-ps3-pkg:
     name: Build OmniLibPro.pkg (PSL1GHT C++17)
     runs-on: ubuntu-latest
-    container:
-      image: ps3dev/psl1ght:latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Install host runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ca-certificates curl git make pkg-config python3 python-is-python3 \
+            libelf-dev zlib1g-dev libgmp-dev libssl-dev
+
+      - name: Download official PS3DEV + PSL1GHT + Portlibs SDK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          asset="ps3dev-linux-${{ runner.arch }}.tar.gz"
+          release=$(gh api repos/ps3dev/ps3dev/releases --jq "
+            map(select((.draft | not)))
+            | sort_by(.published_at) | reverse
+            | map(select(any(.assets[]; .name == \"$asset\")))
+            | .[0] // empty
+            | \"\\(.tag_name) \\(.assets[] | select(.name == \"$asset\") | .browser_download_url)\"")
+          if [ -z "$release" ]; then
+            echo "::error::No ps3dev/ps3dev release found containing $asset"
+            exit 1
+          fi
+          set -- $release
+          echo "Using official ps3dev release $1 ($2)"
+          curl -fsSL "$2" | sudo tar xz -C /usr/local
+          sudo chown -R "$(id -u):$(id -g)" /usr/local/ps3dev
+          echo "PS3DEV=/usr/local/ps3dev" >> "$GITHUB_ENV"
+          echo "PSL1GHT=/usr/local/ps3dev" >> "$GITHUB_ENV"
+          echo "/usr/local/ps3dev/bin" >> "$GITHUB_PATH"
+          echo "/usr/local/ps3dev/ppu/bin" >> "$GITHUB_PATH"
+          echo "/usr/local/ps3dev/spu/bin" >> "$GITHUB_PATH"
+          echo "/usr/local/ps3dev/portlibs/ppu/bin" >> "$GITHUB_PATH"
 
       - name: Verify toolchain and portlibs
         run: |
           echo "PS3DEV=$PS3DEV"
           echo "PSL1GHT=$PSL1GHT"
           ppu-g++ --version
-          ls -la "$PS3DEV/portlibs/ppu/lib" || true
+          python --version
+          ls -la "$PS3DEV/portlibs/ppu/lib"
 
-      - name: Ensure cJSON and required portlibs are available
+      - name: Ensure cJSON static library is available
         run: |
           if [ ! -f "$PS3DEV/portlibs/ppu/lib/libcjson.a" ] && [ ! -f "$PS3DEV/portlibs/ppu/lib/libcJSON.a" ]; then
             echo "Building cJSON static library for PPU..."
@@ -49,7 +82,7 @@ jobs:
       - name: Build ELF, SELF, and OmniLibPro.pkg
         run: |
           make clean
-          make -j$(nproc) pkg
+          make -j"$(nproc)" pkg
           ls -lh OmniLibPro.elf OmniLibPro.self OmniLibPro.pkg
 
       - name: Upload OmniLibPro.pkg Artifact
@@ -61,6 +94,7 @@ jobs:
             OmniLibPro.self
             OmniLibPro.elf
           retention-days: 30
+          if-no-files-found: error
 
       - name: Publish GitHub Release
         if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main')

@@ -551,7 +551,7 @@ export const PHASE1_FILES: ProjectFileEntry[] = [
     path: '.github/workflows/build.yml',
     category: 'build',
     language: 'yaml',
-    summaryAr: 'مسار GitHub Actions لبناء المشروع داخل Docker ps3dev/psl1ght',
+    summaryAr: 'مسار GitHub Actions لبناء المشروع عبر حزمة ps3dev/ps3dev الرسمية على ubuntu-latest',
     content: workflowRaw,
   },
   {

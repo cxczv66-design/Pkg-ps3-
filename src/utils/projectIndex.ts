@@ -39,7 +39,7 @@ export const SUBSYSTEM_MODULES: SubsystemModule[] = [
       'Logger دوار (512KB) يكتب إلى USRDIR/omnilib.log',
       'EventBus بنمط Pub/Sub فوري ومؤجل لربط الوحدات السبع',
       'Makefile بمعيار C++17 وربط SDL2/CURL/mbedTLS/zlib/cJSON',
-      'GitHub Actions CI عبر حاوية ps3dev/psl1ght لإخراج OmniLibPro.pkg',
+      'GitHub Actions CI عبر حزمة ps3dev/ps3dev الرسمية لإخراج OmniLibPro.pkg',
     ],
     dependencies: ['PSL1GHT', 'cJSON', 'SDL2', 'sysFs'],
   },

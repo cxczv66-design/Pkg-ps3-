@@ -74,14 +74,16 @@ LDFLAGS         := $(ARCH) -L$(PSL1GHT_PPU)/lib -L$(PORTLIBS_PPU)/lib \
 #---------------------------------------------------------------------------------
 TLS_LIB         := $(shell if [ -f "$(PORTLIBS_PPU)/lib/libmbedtls.a" ]; then echo "-lmbedtls -lmbedx509 -lmbedcrypto"; else echo "-lpolarssl"; fi)
 CJSON_LIB       := $(shell if [ -f "$(PORTLIBS_PPU)/lib/libcjson.a" ]; then echo "-lcjson"; elif [ -f "$(PORTLIBS_PPU)/lib/libcJSON.a" ]; then echo "-lcJSON"; else echo "-lcjson"; fi)
+MIKMOD_LIB      := $(shell if [ -f "$(PORTLIBS_PPU)/lib/libmikmod.a" ]; then echo "-lmikmod"; fi)
+TIFF_LIB        := $(shell if [ -f "$(PORTLIBS_PPU)/lib/libtiff.a" ]; then echo "-ltiff"; fi)
 
 LIBS            := -lSDL2_ttf \
                    -lSDL2_image \
                    -lSDL2_mixer \
                    -lSDL2 \
                    -lfreetype \
-                   -lpng -ljpeg \
-                   -lvorbisfile -lvorbis -logg \
+                   -lpng -ljpeg $(TIFF_LIB) \
+                   -lvorbisfile -lvorbis -logg $(MIKMOD_LIB) \
                    -lcurl \
                    $(TLS_LIB) \
                    $(CJSON_LIB) \
@@ -89,7 +91,7 @@ LIBS            := -lSDL2_ttf \
                    -lrsx -lgcm_sys -lreality \
                    -lsysutil -lsysmodule -laudio \
                    -lio -lnet -lnetctl \
-                   -llv2 -lm -lstdc++
+                   -llv2 -lrt -lm -lstdc++
 
 #---------------------------------------------------------------------------------
 # Automatic File Discovery
@@ -133,8 +135,11 @@ $(BUILD):
 self: $(TARGET).self
 
 $(TARGET).self: $(BUILD)
-	@echo "[SELF] Generating FSELF $(TARGET).self..."
-	@$(FSELF) $(TARGET).elf $(TARGET).self
+	@echo "[SELF] Stripping, linking SPRX stubs, and generating FSELF $(TARGET).self..."
+	@cp $(TARGET).elf $(BUILD)/$(TARGET).elf
+	@$(STRIP) $(BUILD)/$(TARGET).elf
+	@$(SPRX) $(BUILD)/$(TARGET).elf
+	@$(FSELF) $(BUILD)/$(TARGET).elf $(TARGET).self
 
 pkg: $(TARGET).pkg
 
@@ -142,7 +147,11 @@ $(TARGET).pkg: $(TARGET).self
 	@echo "[PKG] Packaging $(TARGET).pkg ($(APPID))..."
 	@rm -rf $(PKGFILES)
 	@mkdir -p $(PKGFILES)/USRDIR $(PKGFILES)/USRDIR/cache $(PKGFILES)/USRDIR/fonts $(PKGFILES)/USRDIR/sfx
-	@cp $(TARGET).self $(PKGFILES)/USRDIR/EBOOT.BIN
+	@if command -v $(SELF_NPDRM) >/dev/null 2>&1; then \
+		$(SELF_NPDRM) $(BUILD)/$(TARGET).elf $(PKGFILES)/USRDIR/EBOOT.BIN $(CONTENTID) >/dev/null; \
+	else \
+		$(FSELF) -n $(BUILD)/$(TARGET).elf $(PKGFILES)/USRDIR/EBOOT.BIN; \
+	fi
 	@if [ -f "$(ICON0)" ]; then cp "$(ICON0)" "$(PKGFILES)/ICON0.PNG"; fi
 	@if [ -f "$(PIC1)" ]; then cp "$(PIC1)" "$(PKGFILES)/PIC1.PNG"; fi
 	@if [ -d "$(DATA)" ]; then cp -r $(DATA)/* $(PKGFILES)/USRDIR/ 2>/dev/null || true; fi
