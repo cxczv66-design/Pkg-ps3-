@@ -8,7 +8,6 @@
 
 #include <atomic>
 #include <cstdint>
-#include <future>
 #include <string>
 
 #ifdef __lv2ppu__
@@ -123,7 +122,7 @@ private:
     std::uint16_t m_port{kDefaultPort};
     std::atomic<bool> m_running{false};
     std::atomic<bool> m_stopRequested{false};
-    std::future<void> m_serverFuture;
+    omnilib::core::TaskFuture<void> m_serverFuture;
     HttpServerStatus m_status;
 };
 
