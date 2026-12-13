@@ -1,0 +1,75 @@
+name: OmniLib XMB Pro - PS3 PKG Build
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ps3-pkg:
+    name: Build OmniLibPro.pkg (PSL1GHT C++17)
+    runs-on: ubuntu-latest
+    container:
+      image: ps3dev/psl1ght:latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify toolchain and portlibs
+        run: |
+          echo "PS3DEV=$PS3DEV"
+          echo "PSL1GHT=$PSL1GHT"
+          ppu-g++ --version
+          ls -la "$PS3DEV/portlibs/ppu/lib" || true
+
+      - name: Ensure cJSON and required portlibs are available
+        run: |
+          if [ ! -f "$PS3DEV/portlibs/ppu/lib/libcjson.a" ] && [ ! -f "$PS3DEV/portlibs/ppu/lib/libcJSON.a" ]; then
+            echo "Building cJSON static library for PPU..."
+            git clone --depth 1 https://github.com/DaveGamble/cJSON.git /tmp/cjson
+            mkdir -p "$PS3DEV/portlibs/ppu/include/cjson" "$PS3DEV/portlibs/ppu/lib"
+            ppu-gcc -O2 -mcpu=cell -mhard-float -m64 -I/tmp/cjson -c /tmp/cjson/cJSON.c -o /tmp/cjson/cJSON.o
+            ppu-ar rcs "$PS3DEV/portlibs/ppu/lib/libcjson.a" /tmp/cjson/cJSON.o
+            cp /tmp/cjson/cJSON.h "$PS3DEV/portlibs/ppu/include/cjson/cJSON.h"
+            cp /tmp/cjson/cJSON.h "$PS3DEV/portlibs/ppu/include/cJSON.h"
+          fi
+
+      - name: Build ELF, SELF, and OmniLibPro.pkg
+        run: |
+          make clean
+          make -j$(nproc) pkg
+          ls -lh OmniLibPro.elf OmniLibPro.self OmniLibPro.pkg
+
+      - name: Upload OmniLibPro.pkg Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OmniLibPro-OMNI00001-pkg
+          path: |
+            OmniLibPro.pkg
+            OmniLibPro.self
+            OmniLibPro.elf
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('nightly-{0}', github.run_number) }}
+          name: "OmniLib XMB Pro (${{ github.ref_name }}) - OMNI00001"
+          generate_release_notes: true
+          prerelease: ${{ !startsWith(github.ref, 'refs/tags/') }}
+          files: |
+            OmniLibPro.pkg
+            OmniLibPro.self

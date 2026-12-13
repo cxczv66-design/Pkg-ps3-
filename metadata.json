@@ -1,0 +1,8 @@
+{
+  "name": "OmniLib XMB Pro (OMNI00001) — Phase 1",
+  "description": "PlayStation 3 Homebrew C++17 (PSL1GHT) modular architecture, core engine implementation, Makefile, GitHub Actions CI, and interactive source explorer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
