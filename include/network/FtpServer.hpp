@@ -4,7 +4,6 @@
 
 #include <atomic>
 #include <cstdint>
-#include <future>
 #include <string>
 #include <vector>
 
@@ -111,7 +110,7 @@ private:
 
     std::atomic<bool> m_running{false};
     std::atomic<bool> m_stopRequested{false};
-    std::future<void> m_serverFuture;
+    omnilib::core::TaskFuture<void> m_serverFuture;
     std::vector<ClientSession> m_sessions;
     FtpServerStatus m_status;
 };
