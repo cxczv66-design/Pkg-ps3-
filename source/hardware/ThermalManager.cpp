@@ -11,21 +11,23 @@
 #include <cstdio>
 #include <cstring>
 #include <memory>
-#include <thread>
+#include <stdio.h>
 
 #ifdef __lv2ppu__
 #include <ppu-lv2.h>
 #include <sys/file.h>
 #include <sys/systime.h>
 #include <unistd.h>
+#else
+#include <thread>
 #endif
 
 namespace omnilib::hardware {
 
 namespace {
 
-constexpr const char* kThermalTag      = "ThermalManager";
-constexpr const char* kWebManTempUrl   = "http://127.0.0.1/cpursx.ps3";
+constexpr const char* kThermalTag       = "ThermalManager";
+constexpr const char* kWebManTempUrl    = "http://127.0.0.1/cpursx.ps3";
 constexpr std::uint64_t kWarnCooldownMs = 15000ULL;
 
 size_t curlWriteStringCallback(void* contents, size_t size, size_t nmemb, void* userp) {
@@ -104,7 +106,7 @@ ThermalManager::ThermalManager() {
     sys_mutex_attr_t attr;
     sysMutexAttrInitialize(attr);
     attr.attr_protocol = SYS_MUTEX_PROTOCOL_FIFO;
-    attr.attr_recursive = SYS_MUTEX_ATTR_NON_RECURSIVE;
+    attr.attr_recursive = SYS_MUTEX_ATTR_NOT_RECURSIVE;
     if (sysMutexCreate(&m_mutex, &attr) == 0) {
         m_mutexCreated = true;
     }
@@ -327,10 +329,10 @@ bool ThermalManager::writeFanViaWebManHttp(omnilib::core::FanControlMode mode,
 
     char url[128]{};
     if (mode == omnilib::core::FanControlMode::SysconAuto) {
-        std::snprintf(url, sizeof(url), "http://127.0.0.1/cpursx.ps3?auto");
+        snprintf(url, sizeof(url), "http://127.0.0.1/cpursx.ps3?auto");
     } else {
         const std::uint8_t clamped = std::clamp<std::uint8_t>(percent, kMinSafeFanPercent, kMaxSafeFanPercent);
-        std::snprintf(url, sizeof(url), "http://127.0.0.1/cpursx.ps3?fan=%u", static_cast<unsigned int>(clamped));
+        snprintf(url, sizeof(url), "http://127.0.0.1/cpursx.ps3?fan=%u", static_cast<unsigned int>(clamped));
     }
 
     std::string discard;
@@ -574,7 +576,11 @@ bool ThermalManager::startMonitoring(omnilib::core::ThreadPool& pool, std::uint3
             const std::uint32_t stepMs = 100U;
             std::uint32_t waited = 0;
             while (waited < safeInterval && !m_stopMonitor.load(std::memory_order_acquire)) {
+#ifdef __lv2ppu__
+                usleep(stepMs * 1000U);
+#else
                 std::this_thread::sleep_for(std::chrono::milliseconds(stepMs));
+#endif
                 waited += stepMs;
             }
         }
